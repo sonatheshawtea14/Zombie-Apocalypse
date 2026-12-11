@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zombie Apocalypse</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #10151b;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 { color: #35ff70; }
+
+#menu {
+  padding: 35px 15px;
+}
+
+.choice {
+  background: #242d37;
+  padding: 25px;
+  margin: 12px auto;
+  max-width: 320px;
+  border: 2px solid #35ff70;
+  border-radius: 15px;
+}
+
+button {
+  background: #35ff70;
+  color: #10151b;
+  border: none;
+  padding: 13px 25px;
+  margin: 8px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover { background: white; }
+
+#game {
+  display: none;
+  padding: 10px;
+}
+
+canvas {
+  width: 100%;
+  max-width: 850px;
+  background: #303c32;
+  border: 3px solid #35ff70;
+  border-radius: 10px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  max-width: 850px;
+  margin: 12px auto;
+  gap: 10px;
+}
+
+.health {
+  background: #292929;
+  padding: 10px;
+  border-radius: 8px;
+  flex: 1;
+}
+
+.controls {
+  margin: 15px auto;
+}
+
+#message {
+  font-size: 22px;
+  font-weight: bold;
+  color: #35ff70;
+}
+
+@media(max-width: 500px) {
+  .stats { font-size: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧟 ZOMBIE APOCALYPSE</h1>
+
+<div id="menu">
+  <h2>Choose Your Character</h2>
+
+  <div class="choice">
+    <h2>🧟 ZOMBIE</h2>
+    <p>Hunt the human survivor!</p>
+    <button onclick="startGame('zombie')">
+      PLAY AS ZOMBIE
+    </button>
+  </div>
+
+  <div class="choice">
+    <h2>🧍 HUMAN</h2>
+    <p>Survive the zombie attack!</p>
+    <button onclick="startGame('human')">
+      PLAY AS HUMAN
+    </button>
+  </div>
+</div>
+
+<div id="game">
+
+  <h2 id="mode"></h2>
+
+  <div class="stats">
+    <div class="health">
+      YOU ❤️
+      <div id="playerHealth">100</div>
+    </div>
+
+    <div class="health">
+      ENEMY ❤️
+      <div id="enemyHealth">100</div>
+    </div>
+  </div>
+
+  <canvas id="canvas" width="850" height="450"></canvas>
+
+  <div class="controls">
+    <p>Move: WASD or Arrow Keys</p>
+    <p>Attack: SPACEBAR</p>
+    <p id="message">Defeat your enemy!</p>
+    <button onclick="restart()">RESTART</button>
+    <button onclick="changeCharacter()">CHANGE CHARACTER</button>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let role = "human";
+let running = false;
+let keys = {};
+let player, enemy;
+let projectiles = [];
+let lastAttack = 0;
+let animation;
+
+function startGame(character) {
+  role = character;
+
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  document.getElementById("mode").innerText =
+    role === "zombie" ? "🧟 ZOMBIE MODE" : "🧍 HUMAN MODE";
+
+  restart();
+}
+
+function restart() {
+  cancelAnimationFrame(animation);
+
+  player = {
+    x: 150, y: 320, hp: 100,
+    speed: 3.5,
+    type: role
+  };
+
+  enemy = {
+    x: 680, y: 320, hp: 100,
+    speed: 1.5,
+    type: role === "zombie" ? "human" : "zombie"
+  };
+
+  projectiles = [];
+  lastAttack = 0;
+  running = true;
+
+  document.getElementById("message").innerText =
+    "Fight for survival!";
+
+  loop();
+}
+
+function changeCharacter() {
+  running = false;
+  cancelAnimationFrame(animation);
+  document.getElementById("game").style.display = "none";
+  document.getElementById("menu").style.display = "block";
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+
+  if (e.code === "Space") {
+    e.preventDefault();
+    attack();
+  }
+});
+
+document.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function attack() {
+  if (!running || Date.now() - lastAttack < 500) return;
+
+  lastAttack = Date.now();
+
+  if (role === "human") {
+    projectiles.push({
+      x: player.x,
+      y: player.y - 20,
+      vx: enemy.x > player.x ? 8 : -8
+    });
+  } else {
+    if (Math.abs(player.x - enemy.x) < 75) {
+      enemy.hp -= 18;
+    }
+  }
+}
+
+function drawCharacter(character) {
+  ctx.font = "48px Arial";
+  ctx.textAlign = "center";
+
+  ctx.fillText(
+    character.type === "zombie" ? "🧟" : "🧍",
+    character.x,
+    character.y
+  );
+
+  ctx.fillStyle = "red";
+  ctx.fillRect(character.x - 25, character.y - 60, 50, 6);
+
+  ctx.fillStyle = "#35ff70";
+  ctx.fillRect(
+    character.x - 25,
+    character.y - 60,
+    50 * Math.max(0, character.hp) / 100,
+    6
+  );
+}
+
+function drawBackground() {
+  ctx.fillStyle = "#303c32";
+  ctx.fillRect(0, 0, 850, 450);
+
+  // Ground
+  ctx.fillStyle = "#46533e";
+  ctx.fillRect(0, 380, 850, 70);
+
+  // Apocalypse scenery
+  ctx.fillStyle = "#252c25";
+  ctx.fillRect(30, 200, 65, 180);
+  ctx.fillRect(730, 160, 75, 220);
+
+  ctx.fillStyle = "#8a7951";
+  ctx.font = "22px Arial";
+  ctx.fillText("☠", 62, 240);
+  ctx.fillText("☠", 765, 200);
+}
+
+function loop() {
+  if (!running) return;
+
+  ctx.clearRect(0, 0, 850, 450);
+  drawBackground();
+
+  // Player movement
+  if (keys["arrowleft"] || keys["a"]) player.x -= player.speed;
+  if (keys["arrowright"] || keys["d"]) player.x += player.speed;
+  if (keys["arrowup"] || keys["w"]) player.y -= player.speed;
+  if (keys["arrowdown"] || keys["s"]) player.y += player.speed;
+
+  player.x = Math.max(35, Math.min(815, player.x));
+  player.y = Math.max(100, Math.min(370, player.y));
+
+  // Enemy AI
+  let dx = player.x - enemy.x;
+  let dy = player.y - enemy.y;
+  let distance = Math.hypot(dx, dy);
+
+  if (distance > 55) {
+    enemy.x += (dx / distance) * enemy.speed;
+    enemy.y += (dy / distance) * enemy.speed;
+  } else {
+    enemy.hp -= 0.08;
+    player.hp -= 0.08;
+  }
+
+  // Projectiles
+  projectiles.forEach((p, i) => {
+    p.x += p.vx;
+
+    ctx.fillStyle = "#ffeb3b";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (Math.abs(p.x - enemy.x) < 30 &&
+        Math.abs(p.y - (enemy.y - 20)) < 45) {
+      enemy.hp -= 12;
+      projectiles.splice(i, 1);
+    } else if (p.x < 0 || p.x > 850) {
+      projectiles.splice(i, 1);
+    }
+  });
+
+  drawCharacter(player);
+  drawCharacter(enemy);
+
+  document.getElementById("playerHealth").innerText =
+    Math.max(0, Math.ceil(player.hp)) + "/100";
+
+  document.getElementById("enemyHealth").innerText =
+    Math.max(0, Math.ceil(enemy.hp)) + "/100";
+
+  if (player.hp <= 0 || enemy.hp <= 0) {
+    running = false;
+
+    document.getElementById("message").innerText =
+      enemy.hp <= 0
+      ? "🏆 YOU WIN! Enemy defeated!"
+      : "💀 GAME OVER! You were defeated!";
+
+    return;
+  }
+
+  animation = requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
